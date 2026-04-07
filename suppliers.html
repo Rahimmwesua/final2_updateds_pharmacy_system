@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Supplier Directory | Pharmacy System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f8f9fa; display: flex; }
+        .sidebar { width: 260px; height: 100vh; position: fixed; background: white; border-right: 1px solid #eee; padding: 20px; overflow-y: auto; }
+        .main-content { margin-left: 260px; width: 100%; padding: 40px; }
+        
+        .nav-link { color: #444; padding: 10px 15px; border-radius: 8px; text-decoration: none; display: block; margin: 2px 0; }
+        .nav-link:hover { background: #f0f4f8; }
+        .nav-link.active { background: #e7f0ff; color: #0d6efd; font-weight: 600; }
+        .menu-section small { letter-spacing: 1px; font-size: 0.75rem; display: block; margin: 20px 0 5px 15px; color: #888; }
+
+        .btn-register { background-color: #0d6efd; color: white; border-radius: 12px; padding: 12px 24px; border: none; font-weight: 600; text-decoration: none; display: inline-block; transition: 0.3s; }
+        .btn-register:hover { background-color: #0b5ed7; transform: translateY(-1px); color: white; }
+        
+        .search-box { border-radius: 12px; padding: 12px 15px 12px 45px; border: 1px solid #dee2e6; background: #fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%23999" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>') no-repeat 15px center; }
+        
+        .table-card { background: white; border-radius: 15px; border: 1px solid #eee; overflow: hidden; }
+        .alert-custom { border-left: 5px solid #dc3545; border-radius: 10px; background: #fff5f5; color: #842029; font-weight: 500; }
+        .empty-state { text-align: center; padding: 60px 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar shadow-sm">
+        <div class="text-center mb-4">
+            <h4 class="fw-bold text-primary">💊 Pharmacy System</h4>
+        </div>
+        <hr>
+        
+        <a href="/admin_dashboard" class="nav-link">🏠 Dashboard</a>
+
+        <div class="menu-section">
+            <small class="fw-bold">INVENTORY</small>
+            <a href="/manage_stock" class="nav-link">📦 Manage Stock</a>
+            <a href="/add_stock" class="nav-link">➕ Add Stock</a>
+            <a href="/expiry" class="nav-link">⚠️ Expiry Alerts</a>
+        </div>
+
+        <div class="menu-section">
+            <small class="fw-bold">PROCUREMENT</small>
+            <a href="/reorder" class="nav-link">🛒 Reorder Stock</a>
+            <a href="/order_history" class="nav-link">📜 Order History</a>
+            <a href="/suppliers" class="nav-link active">🚚 Suppliers</a>
+        </div>
+
+        <div class="menu-section">
+            <small class="fw-bold">BUSINESS</small>
+            <a href="/reports" class="nav-link">📊 Reports</a>
+            <a href="/sell" class="nav-link">💰 Sales POS</a>
+        </div>
+
+        <div class="mt-5 pt-3 border-top">
+            <a href="/logout" class="nav-link text-danger">🚪 Logout</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="d-flex justify-content-between align-items-start mb-4">
+            <div>
+                <h2 class="fw-bold text-dark mb-0">Supplier Directory</h2>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mt-1">
+                        <li class="breadcrumb-item"><a href="/" class="text-decoration-none">Home</a></li>
+                        <li class="breadcrumb-item active">Vendors</li>
+                    </ol>
+                </nav>
+            </div>
+            <a href="/add_supplier" class="btn-register shadow-sm">
+                <i class="bi bi-plus-lg me-2"></i> Register New Supplier
+            </a>
+        </div>
+
+        {% if error %}
+        <div class="alert alert-custom shadow-sm mb-4 d-flex align-items-center">
+            <i class="bi bi-exclamation-triangle-fill me-3 fs-4"></i>
+            <div>{{ error }}</div>
+        </div>
+        {% endif %}
+
+        <div class="row mb-4 align-items-center">
+            <div class="col-md-7">
+                <input type="text" id="supplierSearch" class="form-control search-box shadow-sm" placeholder="Search by company name, email, or contact person...">
+            </div>
+            <div class="col-md-5 text-end">
+                <div class="bg-white border rounded-pill px-3 py-2 d-inline-block shadow-sm">
+                    <small class="text-muted">Total Registered Vendors:</small> 
+                    <span class="fw-bold text-primary">{{ suppliers|length if suppliers else 0 }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-card shadow-sm">
+            <table class="table align-middle mb-0" id="supplierTable">
+                <thead class="bg-light">
+                    <tr class="small text-uppercase fw-bold text-muted">
+                        <th class="ps-4 py-3">ID</th>
+                        <th>COMPANY DETAILS</th>
+                        <th>CONTACT NUMBER</th>
+                        <th>EMAIL ADDRESS</th>
+                        <th class="text-center">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sup in suppliers %}
+                    <tr class="border-bottom">
+                        <td class="ps-4 text-muted small">#{{ sup[0] }}</td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 35px; height: 35px; font-size: 0.8rem;">
+                                    {{ sup[1][:1]|upper }}
+                                </div>
+                                <span class="fw-bold">{{ sup[1] }}</span>
+                            </div>
+                        </td>
+                        <td><i class="bi bi-telephone text-muted me-2"></i>{{ sup[2] }}</td>
+                        <td><i class="bi bi-envelope text-muted me-2"></i>{{ sup[3] }}</td>
+                        <td class="text-center">
+                            <div class="btn-group">
+                                <a href="/edit_supplier/{{ sup[0] }}" class="btn btn-sm btn-outline-primary" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="/delete_supplier/{{ sup[0] }}" class="btn btn-sm btn-outline-danger" title="Delete" onclick="return confirm('Are you sure you want to remove this supplier?')">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    
+                    {% if not suppliers %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <i class="bi bi-inboxes text-muted" style="font-size: 4rem;"></i>
+                                <h5 class="fw-bold text-dark mt-3">No suppliers found</h5>
+                                <p class="text-muted small">Your vendor list is currently empty. Start by adding a new supplier.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Real-time Search Logic
+        document.getElementById('supplierSearch').addEventListener('keyup', function() {
+            let filter = this.value.toLowerCase();
+            let rows = document.querySelectorAll('#supplierTable tbody tr');
+            let found = false;
+
+            rows.forEach(row => {
+                if (!row.querySelector('.empty-state')) {
+                    let text = row.innerText.toLowerCase();
+                    if (text.includes(filter)) {
+                        row.style.display = '';
+                        found = true;
+                    } else {
+                        row.style.display = 'none';
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

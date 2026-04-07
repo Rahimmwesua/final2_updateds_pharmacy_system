@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Inventory | Pharmacy System</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f8f9fa; display: flex; min-height: 100vh; }
+        .sidebar { width: 260px; height: 100vh; position: fixed; background: white; border-right: 1px solid #eee; padding: 20px; overflow-y: auto; z-index: 1000; }
+        .main-content { margin-left: 260px; width: 100%; padding: 40px; }
+        
+        .nav-link { color: #444; padding: 12px 15px; border-radius: 10px; text-decoration: none; display: flex; align-items: center; margin-bottom: 4px; transition: 0.2s; }
+        .nav-link:hover { background: #f0f4f8; color: #0d6efd; }
+        .nav-link.active { background: #e7f0ff; color: #0d6efd; font-weight: 600; }
+        .menu-section small { letter-spacing: 1.2px; font-size: 0.7rem; display: block; margin: 25px 0 8px 15px; color: #aaa; text-transform: uppercase; }
+
+        .inventory-card { background: white; border-radius: 20px; border: 1px solid #eee; overflow: hidden; }
+        .table thead { background-color: #f8f9fa; }
+        .table thead th { border-top: none; color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; padding: 20px 15px; }
+        .table tbody td { padding: 20px 15px; vertical-align: middle; border-bottom: 1px solid #f8f9fa; }
+        
+        .badge-status { font-weight: 600; padding: 6px 12px; border-radius: 8px; font-size: 0.7rem; text-transform: uppercase; }
+        .action-btn { border-radius: 10px; padding: 8px 14px; font-size: 0.85rem; text-decoration: none; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #eee; background: white; color: #444; }
+        .action-btn:hover { background: #f8f9fa; transform: translateY(-1px); }
+        
+        .search-container { background: white; border-radius: 15px; padding: 12px 25px; border: 1px solid #eee; }
+    </style>
+</head>
+<body>
+    <div class="sidebar shadow-sm">
+        <div class="text-center mb-4">
+            <h4 class="fw-bold text-primary mb-0">💊 Pharmacy</h4>
+            <small class="text-muted fw-bold">Admin Portal</small>
+        </div>
+        <hr>
+        <a href="/admin_dashboard" class="nav-link"><i class="bi bi-speedometer2 me-3"></i> Dashboard</a>
+        <div class="menu-section">
+            <small class="fw-bold">Inventory</small>
+            <a href="/manage_stock" class="nav-link active"><i class="bi bi-box-seam me-3"></i> Manage Stock</a>
+            <a href="/add_stock" class="nav-link"><i class="bi bi-plus-circle me-3"></i> Add Stock</a>
+        </div>
+        <div class="menu-section">
+            <small class="fw-bold">Administration</small>
+            <a href="/manage_staff" class="nav-link"><i class="bi bi-people me-3"></i> Manage Staff</a>
+        </div>
+        <div class="mt-5 pt-3 border-top">
+            <a href="/logout" class="nav-link text-danger"><i class="bi bi-box-arrow-left me-3"></i> Logout</a>
+        </div>
+    </div>
+    <div class="main-content">
+        <div class="d-flex justify-content-between align-items-center mb-5">
+            <div>
+                <h2 class="fw-bold text-dark mb-1">Stock Inventory</h2>
+                <p class="text-muted mb-0">Monitor and manage your medicine levels and pricing.</p>
+            </div>
+            <a href="/add_stock" class="btn btn-primary rounded-pill px-4 py-2 shadow-sm fw-bold">
+                <i class="bi bi-plus-lg me-2"></i> New Product
+            </a>
+        </div>
+
+        <div class="search-container shadow-sm mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <div class="input-group border-0">
+                        <span class="input-group-text bg-transparent border-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="inventorySearch" class="form-control border-0 shadow-none" placeholder="Search by medicine name, supplier or ID...">
+                    </div>
+                </div>
+                <div class="col-md-4 text-end">
+                    <button class="btn btn-light btn-sm rounded-pill px-3 border"><i class="bi bi-filter me-2"></i>Advanced Filter</button>
+                </div>
+            </div>
+        </div>
+        <div class="inventory-card shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="stockTable">
+                    <thead>
+                        <tr>
+                            <th>Medicine</th>
+                            <th>Supplier</th>
+                            <th>Quantity</th>
+                            <th>Min. Level</th>
+                            <th>Retail Price</th>
+                            <th>Expiry</th>
+                            <th>Status</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in items %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-dark">{{ item[1] }}</div>
+                                <code class="text-muted x-small">#ID-{{ item[0] }}</code>
+                            </td>
+                            <td><span class="text-muted"><i class="bi bi-truck me-2"></i>{{ item[2] }}</span></td>
+                            <td class="fw-bold">
+                                <span class="{% if item[3]|int <= item[4]|int %}text-danger{% else %}text-dark{% endif %}">
+                                    {{ item[3] }}
+                                </span>
+                            </td>
+                            <td class="text-muted">{{ item[4] }}</td>
+                            
+                            <td class="fw-bold text-primary">
+                                {{ "{:,.0f}".format(item[6]|float) }} TSH
+                            </td>
+
+                            <td>
+                                <span class="badge {% if '2026' in item[7]|string %}bg-light text-dark border{% else %}bg-danger-subtle text-danger{% endif %}">
+                                    <i class="bi bi-calendar3 me-1"></i> {{ item[7] }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if item[3]|int <= 0 %}
+                                    <span class="badge-status bg-danger-subtle text-danger">Out of Stock</span>
+                                {% elif item[3]|int <= item[4]|int %}
+                                    <span class="badge-status bg-warning-subtle text-warning">Low Stock</span>
+                                {% else %}
+                                    <span class="badge-status bg-success-subtle text-success">Healthy</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <div class="d-flex gap-2 justify-content-center">
+                                    <a href="/edit_stock/{{ item[0] }}" class="action-btn">
+                                        <i class="bi bi-pencil-square text-primary"></i> Edit
+                                    </a>
+                                    <a href="/delete_stock/{{ item[0] }}" class="action-btn text-danger" onclick="return confirm('Permanently delete this item?')">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('inventorySearch').addEventListener('keyup', function() {
+            let filter = this.value.toLowerCase();
+            let rows = document.querySelectorAll('#stockTable tbody tr');
+            rows.forEach(row => {
+                row.style.display = row.innerText.toLowerCase().includes(filter) ? '' : 'none';
+            });
+        });
+    </script>
+</body>
+</html>

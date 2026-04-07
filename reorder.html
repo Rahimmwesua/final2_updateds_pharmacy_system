@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Low Stock Reordering | Pharmacy System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f8f9fa; display: flex; min-height: 100vh; }
+        .sidebar { width: 260px; height: 100vh; position: fixed; background: white; border-right: 1px solid #eee; padding: 20px; overflow-y: auto; z-index: 1000; }
+        .main-content { margin-left: 260px; width: calc(100% - 260px); padding: 40px; }
+        
+        .nav-link { color: #444; padding: 10px 15px; border-radius: 8px; text-decoration: none; display: block; margin: 2px 0; transition: 0.2s; }
+        .nav-link:hover { background: #f0f4f8; color: #0d6efd; }
+        .nav-link.active { background: #e7f0ff; color: #0d6efd; font-weight: 600; }
+        .menu-section small { letter-spacing: 1px; font-size: 0.75rem; display: block; margin: 20px 0 5px 15px; color: #888; text-transform: uppercase; }
+
+        .reorder-card { background: white; border-radius: 15px; border: 1px solid #eee; transition: all 0.3s ease; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+        .reorder-card:hover { transform: translateY(-5px); border-color: #0d6efd; box-shadow: 0 10px 20px rgba(0,0,0,0.05); }
+        
+        .critical-tag { position: absolute; top: 0; right: 0; background: #dc3545; color: white; font-size: 0.65rem; padding: 4px 12px; border-radius: 0 0 0 10px; font-weight: 700; text-transform: uppercase; }
+        
+        .progress { height: 8px; border-radius: 10px; background-color: #e9ecef; }
+        .btn-order { background-color: #0d6efd; color: white; border-radius: 10px; border: none; padding: 12px; font-weight: 600; transition: 0.3s; }
+        .btn-order:hover { background-color: #0b5ed7; box-shadow: 0 4px 12px rgba(13, 110, 253, 0.2); }
+        
+        .alert-custom { border-left: 5px solid #0d6efd; border-radius: 10px; background: white; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar shadow-sm">
+        <div class="text-center mb-4">
+            <h4 class="fw-bold text-primary">💊 Pharmacy System</h4>
+        </div>
+        <hr>
+        <a href="/admin_dashboard" class="nav-link">🏠 Dashboard</a>
+        <div class="menu-section">
+            <small class="fw-bold">Inventory</small>
+            <a href="/manage_stock" class="nav-link">📦 Manage Stock</a>
+            <a href="/add_stock" class="nav-link">➕ Add Stock</a>
+            <a href="/expiry" class="nav-link">⚠️ Expiry Alerts</a>
+        </div>
+        <div class="menu-section">
+            <small class="fw-bold">Procurement</small>
+            <a href="/reorder" class="nav-link active">🛒 Reorder Stock</a>
+            <a href="/order_history" class="nav-link">📜 Order History</a>
+            <a href="/suppliers" class="nav-link">🚚 Suppliers</a>
+        </div>
+        <div class="mt-5 pt-3 border-top">
+            <a href="/logout" class="nav-link text-danger">🚪 Logout</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm mb-4" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div class="d-flex justify-content-between align-items-start mb-4">
+            <div>
+                <h2 class="fw-bold text-dark mb-0">Low Stock Reordering</h2>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mt-1">
+                        <li class="breadcrumb-item"><a href="/admin_dashboard" class="text-decoration-none">Home</a></li>
+                        <li class="breadcrumb-item active">Procurement</li>
+                    </ol>
+                </nav>
+            </div>
+            <a href="/order_history" class="btn btn-outline-primary rounded-pill px-4 shadow-sm">
+                <i class="bi bi-clock-history me-2"></i> View Order History
+            </a>
+        </div>
+
+        {% if not low_items %}
+        <div class="text-center py-5 bg-white rounded-4 shadow-sm border mt-5">
+            <div class="mb-3"><i class="bi bi-check2-circle text-success" style="font-size: 4rem;"></i></div>
+            <h4 class="fw-bold text-dark">Inventory Health is Perfect</h4>
+            <p class="text-muted">No items are currently below their reorder threshold.</p>
+            <a href="/manage_stock" class="btn btn-primary rounded-pill px-4 mt-2">Back to Inventory</a>
+        </div>
+        {% else %}
+        <div class="row">
+            {% for item in low_items %}
+            <div class="col-md-4 mb-4">
+                <div class="reorder-card shadow-sm h-100 p-4">
+                    <span class="critical-tag">Low Stock</span>
+                    
+                    <div class="mb-3">
+                        <h5 class="fw-bold text-dark mb-1">{{ item['name'] }}</h5>
+                        <small class="text-muted">Item ID: #{{ item['id'] }}</small>
+                    </div>
+                    
+                    <div class="bg-light p-3 rounded-3 mb-4">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted small">Current Qty:</span>
+                            <span class="fw-bold text-danger">{{ item['quantity'] }}</span>
+                        </div>
+                        <div class="progress mb-2">
+                            {% set threshold = item['reorder_level'] if item['reorder_level'] > 0 else 5 %}
+                            {% set percentage = (item['quantity'] / threshold * 100) if threshold > 0 else 0 %}
+                            <div class="progress-bar bg-danger" style="width: {{ [percentage, 100]|min }}%"></div>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted small">Threshold:</span>
+                            <span class="fw-bold text-dark">{{ threshold }}</span>
+                        </div>
+                    </div>
+                    
+                    <form action="/reorder" method="POST">
+                        <input type="hidden" name="medicine_name" value="{{ item['name'] }}">
+                        
+                        <div class="mb-3">
+                            <label class="small fw-bold text-muted mb-1">Select Supplier</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white"><i class="bi bi-truck text-primary"></i></span>
+                                <input type="text" name="supplier_name" class="form-control bg-light" list="supList{{ item['id'] }}" placeholder="Type supplier..." required autocomplete="off">
+                                <datalist id="supList{{ item['id'] }}">
+                                    {% for sup in suppliers %}
+                                    <option value="{{ sup['name'] }}">{{ sup['id'] }}</option>
+                                    {% endfor %}
+                                </datalist>
+                            </div>
+                        </div>
+
+                        <div class="input-group mb-3">
+                            <span class="input-group-text bg-white text-muted small">Order Qty</span>
+                            <input type="number" name="quantity" class="form-control bg-light" placeholder="100" required min="1">
+                        </div>
+
+                        <button type="submit" class="btn btn-order w-100 shadow-sm mt-auto">
+                            <i class="bi bi-cart-plus me-2"></i> Request Stock
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

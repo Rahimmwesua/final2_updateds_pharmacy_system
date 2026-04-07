@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice #{{ invoice.id }} | Pharmacy System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f8f9fa; }
+        .invoice-card {
+            background: white;
+            border-radius: 15px;
+            border: 1px solid #eee;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 40px;
+        }
+        .invoice-header { border-bottom: 2px solid #f8f9fa; margin-bottom: 30px; padding-bottom: 20px; }
+        .table thead { background-color: #f8f9fa; }
+        .table th { border: none; color: #666; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; }
+        .grand-total-section { background: #e7f0ff; border-radius: 10px; padding: 20px; margin-top: 20px; }
+        
+        /* Print styling to hide buttons and sidebar when printing */
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; }
+            .invoice-card { border: none; margin: 0; padding: 0; width: 100%; max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="invoice-card shadow-sm">
+        <div class="invoice-header d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-bold text-primary mb-1">💊 Pharmacy System</h4>
+                <p class="text-muted small mb-0">Quality Healthcare & Medicine</p>
+            </div>
+            <div class="text-end">
+                <h2 class="fw-bold text-dark mb-0">INVOICE</h2>
+                <span class="text-muted small">#{{ invoice.id }}</span>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-6">
+                <p class="text-muted small mb-1">Billed By:</p>
+                <p class="fw-bold mb-0">{{ invoice.cashier }}</p>
+                <p class="text-muted small">Authorized Pharmacist</p>
+            </div>
+            <div class="col-6 text-end">
+                <p class="text-muted small mb-1">Date Issued:</p>
+                <p class="fw-bold mb-0">{{ invoice.date }}</p>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th style="width: 50%;">Item Description</th>
+                        <th class="text-center">Qty</th>
+                        <th class="text-end">Unit Price</th>
+                        <th class="text-end">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in invoice.items %}
+                    <tr>
+                        <td>
+                            <span class="fw-bold text-dark">{{ item.name }}</span>
+                        </td>
+                        <td class="text-center">{{ item.quantity }}</td>
+                        <td class="text-end">{{ "{:,.0f}".format(item.price|float) }} TSH</td>
+                        <td class="text-end fw-bold">{{ "{:,.0f}".format(item.total|float) }} TSH</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="row justify-content-end mt-4">
+            <div class="col-md-5">
+                <div class="grand-total-section d-flex justify-content-between align-items-center">
+                    <span class="fw-bold text-primary">GRAND TOTAL</span>
+                    <h4 class="fw-bold text-dark mb-0">{{ "{:,.0f}".format(invoice.total|float) }} TSH</h4>
+                </div>
+            </div>
+        </div>
+
+        <hr class="my-4">
+        <div class="text-center text-muted small">
+            <p>Thank you for choosing our services. Please keep this receipt for your records.</p>
+        </div>
+
+        <div class="d-flex justify-content-between mt-5 no-print">
+            <a href="/pharmacist_dashboard" class="btn btn-light rounded-pill px-4">
+                <i class="bi bi-arrow-left me-2"></i> Dashboard
+            </a>
+            <div>
+                <button onclick="window.print()" class="btn btn-dark rounded-pill px-4 me-2">
+                    <i class="bi bi-printer me-2"></i> Print Invoice
+                </button>
+                <a href="/sell" class="btn btn-primary rounded-pill px-4">
+                    <i class="bi bi-plus-lg me-2"></i> New Sale
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

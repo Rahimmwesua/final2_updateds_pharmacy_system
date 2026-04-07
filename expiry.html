@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expiry Control | Pharmacy System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f8f9fa; display: flex; }
+        .sidebar { width: 260px; height: 100vh; position: fixed; background: white; border-right: 1px solid #eee; padding: 20px; overflow-y: auto; z-index: 1000; }
+        .main-content { margin-left: 260px; width: 100%; padding: 40px; }
+        .nav-link { color: #444; padding: 10px 15px; border-radius: 8px; text-decoration: none; display: block; margin: 2px 0; }
+        .nav-link:hover { background: #f0f4f8; }
+        .nav-link.active { background: #e7f0ff; color: #0d6efd; font-weight: 600; }
+        .menu-section small { letter-spacing: 1px; font-size: 0.75rem; display: block; margin: 20px 0 5px 15px; color: #888; }
+        .expiry-card { background: white; border-radius: 15px; border: 1px solid #eee; overflow: hidden; }
+        .table thead { background-color: #f8f9fa; }
+        .table thead th { border-top: none; color: #666; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 18px 15px; }
+        .table tbody td { padding: 18px 15px; vertical-align: middle; border-bottom: 1px solid #f8f9fa; }
+        .badge-expiry { font-weight: 600; padding: 6px 12px; border-radius: 8px; font-size: 0.7rem; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+    <div class="sidebar shadow-sm">
+        <div class="text-center mb-4">
+            <h4 class="fw-bold text-primary">💊 Pharmacy System</h4>
+        </div>
+        <hr>
+        <a href="/admin_dashboard" class="nav-link">🏠 Dashboard</a>
+        <div class="menu-section">
+            <small class="fw-bold">INVENTORY</small>
+            <a href="/manage_stock" class="nav-link">📦 Manage Stock</a>
+            <a href="/add_stock" class="nav-link">➕ Add Stock</a>
+            <a href="/expiry" class="nav-link active">⚠️ Expiry Alerts</a>
+        </div>
+        <div class="menu-section">
+            <small class="fw-bold">BUSINESS</small>
+            <a href="/reports" class="nav-link">📊 Reports</a>
+            <a href="/sell" class="nav-link">💰 Sales POS</a>
+        </div>
+        <div class="mt-5 pt-3 border-top">
+            <a href="/logout" class="nav-link text-danger">🚪 Logout</a>
+        </div>
+    </div>
+    <div class="main-content">
+        <div class="d-flex justify-content-between align-items-start mb-4">
+            <div>
+                <h2 class="fw-bold text-dark mb-0"><i class="bi bi-shield-exclamation text-danger me-2"></i>Expiry Control Center</h2>
+                <p class="text-muted small mt-1">Monitor product shelf life and prevent dispensing of expired medication.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2">Critical (< 30 Days)</span>
+                <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-3 py-2">Warning (< 90 Days)</span>
+            </div>
+        </div>
+        <div class="expiry-card shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Medicine Description</th>
+                            <th>Stock Qty</th>
+                            <th>Expiry Date</th>
+                            <th>Countdown</th>
+                            <th class="text-center">Action Required</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in expired_items %}
+                        <tr class="{% if item.days_left <= 0 %}bg-light-subtle{% endif %}">
+                            <td>
+                                <span class="fw-bold text-dark d-block">{{ item.name }}</span>
+                                <small class="text-muted">Batch ID: #{{ item.id }}</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border">{{ item.quantity }} Units</span>
+                            </td>
+                            <td>
+                                <code class="fw-bold {% if item.days_left <= 30 %}text-danger{% else %}text-dark{% endif %}">
+                                    {{ item.expiry_date }}
+                                </code>
+                            </td>
+                            <td>
+                                {% if item.days_left <= 0 %}
+                                    <span class="text-danger fw-bold"><i class="bi bi-x-circle-fill me-1"></i> EXPIRED</span>
+                                {% elif item.days_left <= 30 %}
+                                    <span class="text-danger fw-bold"><i class="bi bi-clock-history me-1"></i> {{ item.days_left }} Days left</span>
+                                {% else %}
+                                    <span class="text-dark">{{ item.days_left }} Days left</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if item.days_left <= 0 %}
+                                    <span class="badge-expiry bg-dark text-white shadow-sm">
+                                        <i class="bi bi-trash3 me-1"></i> Dispose Immediately
+                                    </span>
+                                {% elif item.days_left <= 30 %}
+                                    <span class="badge-expiry bg-danger text-white shadow-sm">
+                                        <i class="bi bi-lightning-charge me-1"></i> Urgent Sell
+                                    </span>
+                                {% else %}
+                                    <span class="badge-expiry bg-info-subtle text-info border border-info-subtle">
+                                        <i class="bi bi-eye me-1"></i> Monitor
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                        {% if not expired_items %}
+                        <tr>
+                            <td colspan="5" class="text-center py-5">
+                                <i class="bi bi-shield-check text-success" style="font-size: 3rem;"></i>
+                                <h5 class="mt-3 text-dark fw-bold">Your Inventory is Safe</h5>
+                                <p class="text-muted">No items are nearing expiry at this time.</p>
+                            </td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
